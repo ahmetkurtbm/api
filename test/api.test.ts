@@ -137,7 +137,7 @@ describe("notlar", () => {
   it("hatalı istekleri açıklayarak reddeder", async () => {
     const empty = await call(notes.POST, { as: ayse, body: { title: " " } });
     expect(empty.status).toBe(400);
-    expect(empty.json.fields.title).toBeTruthy();
+    expect(empty.json.fields.title).toBe("Bu alan boş bırakılamaz.");
     expect((await call(notes.POST, { as: ayse, body: { title: "a\u0000b" } })).status).toBe(400);
     expect((await call(notes.POST, { as: ayse, body: { title: "a".repeat(201) } })).status).toBe(400);
     expect((await call(notes.POST, { as: ayse, raw: "{" })).status).toBe(400);

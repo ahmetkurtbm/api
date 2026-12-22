@@ -23,7 +23,10 @@ export async function readBody<T extends z.ZodType>(request: Request, schema: T)
 
 /** Zorunlu ya da uzun metin alanı. PostgreSQL metinde \u0000 kabul etmez. */
 export const textField = (min: number, max: number) =>
-  z.string().trim().min(min).max(max).refine((value) => !value.includes("\u0000"), "Geçersiz karakter var.");
+  z.string().trim()
+    .min(min, min === 1 ? "Bu alan boş bırakılamaz." : `En az ${min} karakter olmalı.`)
+    .max(max, `En fazla ${max} karakter olabilir.`)
+    .refine((value) => !value.includes("\u0000"), "Geçersiz karakter var.");
 
 const id = z.string().regex(/^[1-9]\d{0,17}$/);
 
