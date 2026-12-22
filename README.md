@@ -57,6 +57,7 @@ Demo modunda veritabanı geçicidir ve istekler demo yöneticisi adına çalış
 |---|---|
 | `DATABASE_URL` | PostgreSQL adresi. Vercel'de Neon bağlanınca kendiliğinden gelir |
 | `SIGNING_SECRET` | gate'teki ile aynı değer |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS` | İstek ölçümlerini Grafana'ya gönderir; `monitor` oradan okur (isteğe bağlı, `auth` ile aynı değerler) |
 
 Canlı yayında bekleyen migration'lar derlemenin sonunda uygulanır. Kendi veritabanında elle uygulamak için `npm run db:setup`.
 
