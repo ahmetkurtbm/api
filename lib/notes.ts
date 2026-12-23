@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { query } from "@/lib/db";
+import { ApiError } from "@/lib/errors";
 import { pageOf, textField, type Page } from "@/lib/input";
 
 export type Note = { id: string; title: string; body: string; createdAt: Date; updatedAt: Date };
@@ -10,6 +11,9 @@ export const noteChanges = z.object({ title: textField(1, 200), body: textField(
   .refine((changes) => Object.keys(changes).length > 0, "Değiştirilecek bir alan gönder.");
 
 const COLUMNS = `id::text as id, title, body, created_at as "createdAt", updated_at as "updatedAt"`;
+
+/** Bir hesap veritabanını dolduramasın. */
+export const MAX_NOTES = 1000;
 
 /* Her sorguda owner_id var: kimse başkasının notunu göremez, değiştiremez. */
 
@@ -23,7 +27,11 @@ export async function listNotes(ownerId: string, page: Page) {
 }
 
 export async function createNote(ownerId: string, note: z.infer<typeof newNote>) {
-  const [row] = await query<Note>(`insert into notes (owner_id, title, body) values ($1, $2, $3) returning ${COLUMNS}`, [ownerId, note.title, note.body]);
+  const [row] = await query<Note>(
+    `insert into notes (owner_id, title, body) select $1, $2, $3 where (select count(*) from notes where owner_id = $1) < $4 returning ${COLUMNS}`,
+    [ownerId, note.title, note.body, MAX_NOTES],
+  );
+  if (!row) throw new ApiError(409, `En fazla ${MAX_NOTES} not tutabilirsin. Yeni not için eskilerden sil.`);
   return row;
 }
 

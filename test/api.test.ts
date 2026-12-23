@@ -11,6 +11,7 @@ import * as announcements from "@/app/api/public/announcements/route";
 import * as health from "@/app/health/route";
 import * as unknown from "@/app/[[...path]]/route";
 import { query } from "@/lib/db";
+import { MAX_NOTES } from "@/lib/notes";
 import { route } from "@/lib/route";
 
 const SECRET = process.env.SIGNING_SECRET!;
@@ -119,6 +120,14 @@ describe("notlar", () => {
     expect((await call(note.DELETE, { as: can, id })).status).toBe(404);
     expect((await call(notes.GET, { as: can })).json.items).toEqual([]);
     expect((await call(note.GET, { as: ayse, id })).json.title).toBe("Gizli");
+  });
+
+  it("hesap başına not sayısı sınırlıdır", async () => {
+    const hoarder = { ...can, sub: "biriktiren" };
+    await query("insert into notes (owner_id, title, body) select $1, 'Not', '' from generate_series(1, $2::int)", [hoarder.sub, MAX_NOTES - 1]);
+    expect((await call(notes.POST, { as: hoarder, body: { title: "Son" } })).status).toBe(201);
+    expect((await call(notes.POST, { as: hoarder, body: { title: "Fazla" } })).status).toBe(409);
+    expect((await call(notes.POST, { as: ayse, body: { title: "Başkası" } })).status).toBe(201);
   });
 
   it("sayfa sayfa listeler, atlamaz ve tekrarlamaz", async () => {
